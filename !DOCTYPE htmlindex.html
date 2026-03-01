@@ -1,0 +1,1388 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AXcelerate Power — Admin Panel</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* ═══════════════ TOKENS ═══════════════ */
+:root {
+  --navy:    #0b1527;
+  --navy2:   #162040;
+  --blue:    #1a56db;
+  --blue2:   #eff4ff;
+  --gold:    #b8872a;
+  --gold2:   #d4a843;
+  --green:   #059669;
+  --green2:  #ecfdf5;
+  --red:     #dc2626;
+  --red2:    #fef2f2;
+  --amber:   #d97706;
+  --amber2:  #fffbeb;
+  --ink:     #0b1527;
+  --ink2:    #3d5478;
+  --muted:   #607293;
+  --border:  #dde5f0;
+  --surface: #f7f9fd;
+  --white:   #ffffff;
+  --sidebar: 260px;
+}
+*,*::before,*::after{margin:0;padding:0;box-sizing:border-box}
+html,body{height:100%}
+body{font-family:'Figtree',sans-serif;background:var(--surface);color:var(--ink);-webkit-font-smoothing:antialiased}
+a{text-decoration:none;color:inherit}
+button,input,select,textarea{font-family:'Figtree',sans-serif}
+
+/* ═══════════════ LOGIN SCREEN ═══════════════ */
+#login-screen {
+  position:fixed;inset:0;z-index:9999;
+  background:var(--navy);
+  display:flex;align-items:center;justify-content:center;
+}
+.login-box {
+  width:420px;
+  background:rgba(255,255,255,.05);
+  border:1px solid rgba(255,255,255,.08);
+  border-radius:20px;
+  padding:48px;
+  text-align:center;
+}
+.login-logo {
+  width:56px;height:56px;border-radius:14px;
+  background:rgba(255,255,255,.08);
+  display:flex;align-items:center;justify-content:center;
+  margin:0 auto 20px;font-size:1.5rem;
+}
+.login-title {
+  font-size:1.5rem;font-weight:800;color:white;
+  letter-spacing:-.3px;margin-bottom:4px;
+}
+.login-sub {font-size:.84rem;color:rgba(255,255,255,.4);margin-bottom:32px}
+.login-field {
+  width:100%;padding:13px 16px;
+  border-radius:10px;border:1.5px solid rgba(255,255,255,.1);
+  background:rgba(255,255,255,.06);
+  color:white;font-size:.92rem;outline:none;
+  margin-bottom:12px;transition:border-color .2s;
+  -webkit-text-security:disc;
+}
+.login-field:focus{border-color:var(--gold)}
+.login-field::placeholder{color:rgba(255,255,255,.3)}
+.login-btn {
+  width:100%;padding:14px;border:none;border-radius:10px;
+  background:var(--gold);color:var(--navy);
+  font-size:.95rem;font-weight:800;cursor:pointer;
+  transition:background .2s,transform .15s;margin-top:4px;
+}
+.login-btn:hover{background:var(--gold2);transform:translateY(-1px)}
+.login-err {
+  color:#f87171;font-size:.82rem;margin-top:10px;
+  display:none;
+}
+.login-hint {font-size:.74rem;color:rgba(255,255,255,.2);margin-top:16px}
+
+/* ═══════════════ APP SHELL ═══════════════ */
+#app{display:none;height:100vh;flex-direction:column}
+
+/* Top Header */
+.app-header {
+  height:62px;
+  background:var(--navy);
+  display:flex;align-items:center;justify-content:space-between;
+  padding:0 24px;
+  flex-shrink:0;
+  border-bottom:1px solid rgba(255,255,255,.06);
+  position:sticky;top:0;z-index:100;
+}
+.ah-left{display:flex;align-items:center;gap:14px}
+.ah-logo{
+  width:36px;height:36px;border-radius:9px;
+  background:rgba(255,255,255,.08);
+  display:flex;align-items:center;justify-content:center;font-size:1rem;
+}
+.ah-title{font-size:1rem;font-weight:800;color:white;letter-spacing:-.2px}
+.ah-badge{
+  background:rgba(212,168,67,.15);border:1px solid rgba(212,168,67,.3);
+  color:var(--gold2);font-size:.65rem;font-weight:700;
+  padding:3px 10px;border-radius:99px;letter-spacing:1px;text-transform:uppercase;
+}
+.ah-right{display:flex;align-items:center;gap:12px}
+.ah-live{
+  display:flex;align-items:center;gap:6px;
+  font-size:.78rem;font-weight:600;color:rgba(255,255,255,.5);
+}
+.live-dot{width:7px;height:7px;border-radius:50%;background:#34d399;animation:pdot 1.3s infinite;flex-shrink:0}
+@keyframes pdot{0%,100%{opacity:1}50%{opacity:.3}}
+.btn-logout{
+  padding:7px 16px;border-radius:8px;border:1px solid rgba(255,255,255,.12);
+  background:transparent;color:rgba(255,255,255,.5);
+  font-size:.8rem;font-weight:600;cursor:pointer;transition:all .2s;
+}
+.btn-logout:hover{border-color:rgba(255,255,255,.3);color:white}
+
+/* Main layout */
+.app-body{display:flex;flex:1;overflow:hidden}
+
+/* ═══════════════ SIDEBAR ═══════════════ */
+.sidebar {
+  width:var(--sidebar);
+  background:white;
+  border-right:1px solid var(--border);
+  overflow-y:auto;
+  flex-shrink:0;
+  padding:16px 0;
+}
+.sidebar::-webkit-scrollbar{width:3px}
+.sidebar::-webkit-scrollbar-thumb{background:var(--border);border-radius:2px}
+.sb-section-label {
+  font-size:.6rem;font-weight:800;letter-spacing:3px;text-transform:uppercase;
+  color:var(--muted);padding:14px 20px 6px;display:block;
+}
+.sb-item {
+  display:flex;align-items:center;gap:10px;
+  padding:10px 20px;cursor:pointer;
+  font-size:.85rem;font-weight:600;color:var(--ink2);
+  border-left:3px solid transparent;
+  transition:all .15s;
+}
+.sb-item:hover{background:var(--surface);color:var(--navy)}
+.sb-item.active{
+  background:var(--blue2);color:var(--blue);
+  border-left-color:var(--blue);font-weight:700;
+}
+.sb-item .sb-icon{font-size:1rem;flex-shrink:0;width:22px;text-align:center}
+.sb-divider{height:1px;background:var(--border);margin:10px 0}
+
+/* ═══════════════ MAIN CONTENT ═══════════════ */
+.main-content{flex:1;overflow-y:auto;padding:0}
+.main-content::-webkit-scrollbar{width:4px}
+.main-content::-webkit-scrollbar-thumb{background:var(--border);border-radius:2px}
+
+/* Page header */
+.page-header {
+  padding:28px 36px 24px;
+  border-bottom:1px solid var(--border);
+  background:white;
+  position:sticky;top:0;z-index:50;
+  display:flex;align-items:center;justify-content:space-between;
+}
+.ph-left h1{font-size:1.3rem;font-weight:800;color:var(--navy);letter-spacing:-.3px}
+.ph-left p{font-size:.82rem;color:var(--muted);margin-top:3px}
+.ph-actions{display:flex;gap:10px;align-items:center}
+.btn-save {
+  padding:10px 24px;border-radius:9px;border:none;
+  background:var(--navy);color:white;
+  font-size:.86rem;font-weight:700;cursor:pointer;
+  transition:all .2s;display:flex;align-items:center;gap:7px;
+}
+.btn-save:hover{background:var(--navy2);transform:translateY(-1px)}
+.btn-save:disabled{opacity:.5;cursor:not-allowed;transform:none}
+.btn-preview {
+  padding:10px 20px;border-radius:9px;
+  border:1.5px solid var(--border);background:white;
+  color:var(--ink2);font-size:.86rem;font-weight:600;cursor:pointer;
+  transition:all .2s;display:flex;align-items:center;gap:7px;
+}
+.btn-preview:hover{border-color:var(--navy);color:var(--navy)}
+.btn-download {
+  padding:10px 24px;border-radius:9px;border:none;
+  background:var(--green);color:white;
+  font-size:.86rem;font-weight:700;cursor:pointer;
+  transition:all .2s;display:flex;align-items:center;gap:7px;
+}
+.btn-download:hover{background:#047857;transform:translateY(-1px)}
+
+/* Panels */
+.panel{display:none;padding:32px 36px}
+.panel.active{display:block}
+
+/* Cards */
+.edit-card {
+  background:white;border-radius:14px;
+  border:1.5px solid var(--border);
+  margin-bottom:20px;overflow:hidden;
+}
+.ec-header {
+  padding:18px 24px;border-bottom:1px solid var(--border);
+  display:flex;align-items:center;gap:10px;
+}
+.ec-icon{font-size:1.1rem}
+.ec-title{font-size:.95rem;font-weight:800;color:var(--navy)}
+.ec-subtitle{font-size:.78rem;color:var(--muted);margin-left:auto}
+.ec-body{padding:24px}
+
+/* Form elements */
+.field-group{margin-bottom:18px}
+.field-group:last-child{margin-bottom:0}
+.field-label {
+  display:block;font-size:.65rem;font-weight:800;
+  letter-spacing:2px;text-transform:uppercase;
+  color:var(--ink2);margin-bottom:7px;
+}
+.field-hint{font-size:.72rem;color:var(--muted);margin-bottom:6px;display:block}
+.field-input, .field-select, .field-textarea {
+  width:100%;padding:11px 14px;border-radius:9px;
+  border:1.5px solid var(--border);background:var(--surface);
+  font-size:.9rem;color:var(--ink);outline:none;
+  transition:all .2s;font-family:'Figtree',sans-serif;
+}
+.field-input:focus,.field-select:focus,.field-textarea:focus {
+  border-color:var(--blue);background:white;
+  box-shadow:0 0 0 4px rgba(26,86,219,.07);
+}
+.field-textarea{resize:vertical;min-height:90px;line-height:1.6}
+.field-row{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.field-row-3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:14px}
+
+/* Seat slider */
+.seat-slider-wrap{display:flex;align-items:center;gap:14px}
+.seat-slider{flex:1;-webkit-appearance:none;height:6px;border-radius:99px;background:var(--border);outline:none;cursor:pointer}
+.seat-slider::-webkit-slider-thumb{-webkit-appearance:none;width:20px;height:20px;border-radius:50%;background:var(--gold);cursor:pointer;box-shadow:0 2px 8px rgba(184,135,42,.4)}
+.seat-value{font-size:1.2rem;font-weight:800;color:var(--gold);min-width:30px;text-align:center}
+.seat-bar-preview{display:flex;gap:5px;margin-top:10px}
+.sbp{flex:1;height:8px;border-radius:99px;background:var(--border);transition:background .3s}
+.sbp.on{background:var(--gold)}
+
+/* Testimonial card */
+.testi-edit-card {
+  border:1.5px solid var(--border);border-radius:12px;
+  padding:22px;background:var(--surface);margin-bottom:14px;
+  position:relative;
+}
+.tec-num {
+  position:absolute;top:14px;right:16px;
+  font-size:2rem;font-weight:800;color:var(--border);
+  font-variant-numeric:tabular-nums;line-height:1;
+}
+
+/* Color badge */
+.badge {
+  display:inline-flex;align-items:center;gap:5px;
+  padding:4px 12px;border-radius:6px;
+  font-size:.72rem;font-weight:700;
+}
+.badge-green{background:var(--green2);color:var(--green)}
+.badge-blue{background:var(--blue2);color:var(--blue)}
+.badge-amber{background:var(--amber2);color:var(--amber)}
+.badge-red{background:var(--red2);color:var(--red)}
+
+/* Toast */
+.toast {
+  position:fixed;bottom:28px;right:28px;z-index:9999;
+  background:var(--navy);color:white;
+  padding:14px 22px;border-radius:12px;
+  font-size:.88rem;font-weight:600;
+  box-shadow:0 8px 32px rgba(11,21,39,.25);
+  transform:translateY(80px);opacity:0;
+  transition:all .3s;pointer-events:none;
+  display:flex;align-items:center;gap:8px;
+  border:1px solid rgba(255,255,255,.08);
+}
+.toast.show{transform:translateY(0);opacity:1}
+.toast-icon{font-size:1rem}
+
+/* Download section */
+.download-box {
+  background:linear-gradient(135deg,var(--navy),var(--navy2));
+  border-radius:16px;padding:32px;
+  display:flex;align-items:center;justify-content:space-between;
+  gap:24px;margin-bottom:20px;
+}
+.db-left h3{font-size:1.1rem;font-weight:800;color:white;margin-bottom:6px}
+.db-left p{font-size:.84rem;color:rgba(255,255,255,.45);line-height:1.6}
+.btn-dl-main {
+  flex-shrink:0;padding:14px 28px;border:none;border-radius:11px;
+  background:var(--gold);color:var(--navy);
+  font-size:.95rem;font-weight:800;cursor:pointer;
+  transition:all .2s;white-space:nowrap;
+  display:flex;align-items:center;gap:8px;
+}
+.btn-dl-main:hover{background:var(--gold2);transform:translateY(-1px)}
+.steps-guide {
+  background:white;border:1.5px solid var(--border);
+  border-radius:14px;padding:24px;margin-bottom:20px;
+}
+.sg-title{font-size:.9rem;font-weight:800;color:var(--navy);margin-bottom:16px}
+.sg-step {
+  display:flex;gap:14px;align-items:flex-start;
+  padding:12px 0;border-bottom:1px solid var(--border);
+}
+.sg-step:last-child{border-bottom:none}
+.sg-num {
+  width:28px;height:28px;border-radius:7px;
+  background:var(--navy);color:white;
+  display:flex;align-items:center;justify-content:center;
+  font-size:.8rem;font-weight:800;flex-shrink:0;
+}
+.sg-text h4{font-size:.85rem;font-weight:700;color:var(--ink);margin-bottom:2px}
+.sg-text p{font-size:.78rem;color:var(--muted);line-height:1.5}
+.sg-text a{color:var(--blue);font-weight:600}
+
+/* Password change */
+.pwd-status{
+  display:flex;align-items:center;gap:8px;
+  background:var(--green2);border:1px solid rgba(5,150,105,.2);
+  border-radius:8px;padding:10px 14px;
+  font-size:.82rem;font-weight:600;color:var(--green);
+  margin-bottom:12px;
+}
+
+/* Responsive */
+@media(max-width:768px){
+  .sidebar{width:200px}
+  .field-row,.field-row-3{grid-template-columns:1fr}
+  .download-box{flex-direction:column}
+}
+</style>
+</head>
+<body>
+
+<!-- ═══════════ LOGIN ═══════════ -->
+<div id="login-screen">
+  <div class="login-box">
+    <div class="login-logo">⚡</div>
+    <div class="login-title">AXcelerate Power</div>
+    <div class="login-sub">Admin Control Panel — Authorised Access Only</div>
+    <input type="password" class="login-field" id="login-input" placeholder="Enter admin password" autocomplete="current-password">
+    <button class="login-btn" onclick="doLogin()">Sign In →</button>
+    <div class="login-err" id="login-err">❌ Incorrect password. Please try again.</div>
+    <div class="login-hint">Default password: <strong style="color:rgba(255,255,255,.5)">axcelerate2025</strong><br>Change it immediately in Settings after login.</div>
+  </div>
+</div>
+
+<!-- ═══════════ APP ═══════════ -->
+<div id="app">
+
+  <!-- Header -->
+  <div class="app-header">
+    <div class="ah-left">
+      <div class="ah-logo">⚡</div>
+      <div class="ah-title">AXcelerate Admin</div>
+      <div class="ah-badge">v1.0</div>
+    </div>
+    <div class="ah-right">
+      <div class="ah-live"><div class="live-dot"></div>Panel Active</div>
+      <button class="btn-logout" onclick="doLogout()">Sign Out</button>
+    </div>
+  </div>
+
+  <div class="app-body">
+
+    <!-- Sidebar -->
+    <div class="sidebar">
+      <span class="sb-section-label">Content</span>
+      <div class="sb-item active" data-panel="contact" onclick="showPanel(this,'contact')">
+        <span class="sb-icon">📞</span> Contact Info
+      </div>
+      <div class="sb-item" data-panel="pricing" onclick="showPanel(this,'pricing')">
+        <span class="sb-icon">💰</span> Pricing & Seats
+      </div>
+      <div class="sb-item" data-panel="hero" onclick="showPanel(this,'hero')">
+        <span class="sb-icon">🎯</span> Hero Section
+      </div>
+      <div class="sb-item" data-panel="topbar" onclick="showPanel(this,'topbar')">
+        <span class="sb-icon">📢</span> Announcement Bar
+      </div>
+      <div class="sb-item" data-panel="testimonials" onclick="showPanel(this,'testimonials')">
+        <span class="sb-icon">⭐</span> Testimonials
+      </div>
+      <div class="sb-item" data-panel="courses" onclick="showPanel(this,'courses')">
+        <span class="sb-icon">📚</span> Course Details
+      </div>
+      <div class="sb-item" data-panel="faq" onclick="showPanel(this,'faq')">
+        <span class="sb-icon">❓</span> FAQ
+      </div>
+      <div class="sb-divider"></div>
+      <span class="sb-section-label">Publish</span>
+      <div class="sb-item" data-panel="publish" onclick="showPanel(this,'publish')">
+        <span class="sb-icon">🚀</span> Generate & Publish
+      </div>
+      <div class="sb-divider"></div>
+      <span class="sb-section-label">Account</span>
+      <div class="sb-item" data-panel="settings" onclick="showPanel(this,'settings')">
+        <span class="sb-icon">⚙️</span> Settings & Password
+      </div>
+    </div>
+
+    <!-- Main content -->
+    <div class="main-content" id="main-content">
+
+      <!-- ══ CONTACT PANEL ══ -->
+      <div class="panel active" id="panel-contact">
+        <div class="page-header">
+          <div class="ph-left">
+            <h1>📞 Contact Information</h1>
+            <p>Update phone numbers, email addresses and contact details</p>
+          </div>
+          <div class="ph-actions">
+            <button class="btn-save" onclick="saveAll()">💾 Save Changes</button>
+          </div>
+        </div>
+
+        <div style="padding:28px 36px">
+          <div class="edit-card">
+            <div class="ec-header">
+              <span class="ec-icon">📞</span>
+              <div class="ec-title">Primary Contact</div>
+              <span class="ec-subtitle">Appears on all CTAs and links</span>
+            </div>
+            <div class="ec-body">
+              <div class="field-row">
+                <div class="field-group">
+                  <label class="field-label">Phone / WhatsApp Number</label>
+                  <span class="field-hint">With country code, no spaces (e.g. 917337270448)</span>
+                  <input type="text" class="field-input" id="phone" value="917337270448">
+                </div>
+                <div class="field-group">
+                  <label class="field-label">Display Phone (shown on site)</label>
+                  <span class="field-hint">Human-readable format (e.g. +91 73372 70448)</span>
+                  <input type="text" class="field-input" id="phone_display" value="+91 73372 70448">
+                </div>
+              </div>
+              <div class="field-group">
+                <label class="field-label">Email Address</label>
+                <span class="field-hint">Appears in contact section and footer</span>
+                <input type="email" class="field-input" id="email" value="chaitanyaram34@gmail.com">
+              </div>
+            </div>
+          </div>
+
+          <div class="edit-card">
+            <div class="ec-header">
+              <span class="ec-icon">⏰</span>
+              <div class="ec-title">Office Hours & Training Mode</div>
+            </div>
+            <div class="ec-body">
+              <div class="field-row">
+                <div class="field-group">
+                  <label class="field-label">Available Hours</label>
+                  <input type="text" class="field-input" id="hours" value="Mon–Sat, 9 AM – 8 PM IST">
+                </div>
+                <div class="field-group">
+                  <label class="field-label">Training Mode</label>
+                  <input type="text" class="field-input" id="training_mode" value="100% Online · Live Sessions · Recordings Included">
+                </div>
+              </div>
+              <div class="field-group">
+                <label class="field-label">Batch Timings Description</label>
+                <input type="text" class="field-input" id="batch_timings" value="Weekday evenings &amp; Weekends · Flexible for working professionals">
+              </div>
+            </div>
+          </div>
+
+          <div class="edit-card">
+            <div class="ec-header">
+              <span class="ec-icon">📝</span>
+              <div class="ec-title">Formspree Form ID</div>
+              <span class="ec-subtitle">For contact form email delivery</span>
+            </div>
+            <div class="ec-body">
+              <div class="field-group">
+                <label class="field-label">Formspree Form ID</label>
+                <span class="field-hint">Get from <a href="https://formspree.io" target="_blank" style="color:var(--blue)">formspree.io</a> — looks like "xpzgkdwv". Replace YOUR_FORMSPREE_ID in the HTML with this.</span>
+                <input type="text" class="field-input" id="formspree_id" placeholder="xpzgkdwv">
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ══ PRICING PANEL ══ -->
+      <div class="panel" id="panel-pricing">
+        <div class="page-header">
+          <div class="ph-left">
+            <h1>💰 Pricing & Seats</h1>
+            <p>Update course prices and seat availability counter</p>
+          </div>
+          <div class="ph-actions">
+            <button class="btn-save" onclick="saveAll()">💾 Save Changes</button>
+          </div>
+        </div>
+
+        <div style="padding:28px 36px">
+          <div class="edit-card">
+            <div class="ec-header">
+              <span class="ec-icon">🏷️</span>
+              <div class="ec-title">Course Pricing</div>
+              <span class="ec-subtitle">Indian Rupees — number only</span>
+            </div>
+            <div class="ec-body">
+              <div class="field-row">
+                <div class="field-group">
+                  <label class="field-label">Early Access Price (₹)</label>
+                  <span class="field-hint">First 5 students — special discounted price</span>
+                  <input type="number" class="field-input" id="price_early" value="20000">
+                </div>
+                <div class="field-group">
+                  <label class="field-label">Standard Price (₹)</label>
+                  <span class="field-hint">Regular price after early access ends</span>
+                  <input type="number" class="field-input" id="price_standard" value="22000">
+                </div>
+              </div>
+              <div class="field-row">
+                <div class="field-group">
+                  <label class="field-label">Savings Amount (₹)</label>
+                  <span class="field-hint">Shown as "Save ₹X" badge</span>
+                  <input type="number" class="field-input" id="price_save" value="2000">
+                </div>
+                <div class="field-group">
+                  <label class="field-label">Salary Range (shown in hero)</label>
+                  <span class="field-hint">e.g. ₹8L – ₹25L</span>
+                  <input type="text" class="field-input" id="salary_range" value="₹8L – ₹25L">
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="edit-card">
+            <div class="ec-header">
+              <span class="ec-icon">🪑</span>
+              <div class="ec-title">Seat Availability Counter</div>
+              <span class="ec-subtitle">Controls the live urgency counter on the website</span>
+            </div>
+            <div class="ec-body">
+              <div class="field-row">
+                <div class="field-group">
+                  <label class="field-label">Total Seats Per Batch</label>
+                  <input type="number" class="field-input" id="seats_total" value="5" min="3" max="20" oninput="updateSeatBar()">
+                </div>
+                <div class="field-group">
+                  <label class="field-label">Seats Already Filled</label>
+                  <input type="number" class="field-input" id="seats_filled" value="3" min="0" max="20" oninput="updateSeatBar()">
+                </div>
+              </div>
+              <div class="field-group">
+                <label class="field-label">Visual Preview</label>
+                <div class="seat-bar-preview" id="seat-preview"></div>
+                <div style="margin-top:8px;font-size:.82rem;color:var(--muted)" id="seat-caption">3 of 5 seats filled · 2 remaining</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="edit-card">
+            <div class="ec-header">
+              <span class="ec-icon">📊</span>
+              <div class="ec-title">Stats & Proof Numbers</div>
+              <span class="ec-subtitle">Shown in hero card and about section</span>
+            </div>
+            <div class="ec-body">
+              <div class="field-row-3">
+                <div class="field-group">
+                  <label class="field-label">Placement Rate</label>
+                  <input type="text" class="field-input" id="stat_placement" value="98%">
+                </div>
+                <div class="field-group">
+                  <label class="field-label">Active D365 Jobs</label>
+                  <input type="text" class="field-input" id="stat_jobs" value="500+">
+                </div>
+                <div class="field-group">
+                  <label class="field-label">Avg. Time to Job</label>
+                  <input type="text" class="field-input" id="stat_time" value="6 Wks">
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ══ HERO PANEL ══ -->
+      <div class="panel" id="panel-hero">
+        <div class="page-header">
+          <div class="ph-left">
+            <h1>🎯 Hero Section</h1>
+            <p>The first thing visitors see — make it count</p>
+          </div>
+          <div class="ph-actions">
+            <button class="btn-save" onclick="saveAll()">💾 Save Changes</button>
+          </div>
+        </div>
+
+        <div style="padding:28px 36px">
+          <div class="edit-card">
+            <div class="ec-header">
+              <span class="ec-icon">📰</span>
+              <div class="ec-title">Main Headline</div>
+            </div>
+            <div class="ec-body">
+              <div class="field-group">
+                <label class="field-label">Hero Headline (Line 1)</label>
+                <input type="text" class="field-input" id="hero_line1" value="The Career That Pays">
+              </div>
+              <div class="field-group">
+                <label class="field-label">Hero Headline (Line 2 — highlighted in blue)</label>
+                <input type="text" class="field-input" id="hero_line2" value="₹8 Lakh to ₹25 Lakh">
+              </div>
+              <div class="field-group">
+                <label class="field-label">Hero Headline (Line 3 — highlighted in amber)</label>
+                <input type="text" class="field-input" id="hero_line3" value="Is One Call Away.">
+              </div>
+              <div class="field-group">
+                <label class="field-label">Hero Subheading / Description</label>
+                <textarea class="field-textarea" id="hero_desc">Master Microsoft Dynamics 365 Finance & Operations — the world's most in-demand ERP. Train on a real live D365 environment, learn through actual business scenarios, and get placed with 100% support. All online. All from home.</textarea>
+              </div>
+              <div class="field-group">
+                <label class="field-label">Eyebrow Text (small text above headline)</label>
+                <input type="text" class="field-input" id="hero_eyebrow" value="Microsoft Dynamics 365 F&amp;O Training">
+              </div>
+            </div>
+          </div>
+
+          <div class="edit-card">
+            <div class="ec-header">
+              <span class="ec-icon">🏢</span>
+              <div class="ec-title">Placement Companies</div>
+              <span class="ec-subtitle">Shown in the strip below hero — one per line</span>
+            </div>
+            <div class="ec-body">
+              <div class="field-group">
+                <label class="field-label">Companies (one per line)</label>
+                <textarea class="field-textarea" id="companies" style="min-height:160px">Accenture
+EY
+Deloitte
+Infosys
+TCS
+Wipro
+HCL Technologies
+Capgemini
+Microsoft Partners</textarea>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ══ TOPBAR PANEL ══ -->
+      <div class="panel" id="panel-topbar">
+        <div class="page-header">
+          <div class="ph-left">
+            <h1>📢 Announcement Bar</h1>
+            <p>The scrolling blue ticker at the very top of the page</p>
+          </div>
+          <div class="ph-actions">
+            <button class="btn-save" onclick="saveAll()">💾 Save Changes</button>
+          </div>
+        </div>
+
+        <div style="padding:28px 36px">
+          <div class="edit-card">
+            <div class="ec-header">
+              <span class="ec-icon">📣</span>
+              <div class="ec-title">Scrolling Ticker Messages</div>
+              <span class="ec-subtitle">These rotate in the blue bar at the top — keep them short</span>
+            </div>
+            <div class="ec-body">
+              <div class="field-group">
+                <label class="field-label">Message 1 (Urgency/Offer)</label>
+                <input type="text" class="field-input" id="ticker1" value="🔥 Early Access: First 5 seats at ₹20,000 — Only 2 seats left">
+              </div>
+              <div class="field-group">
+                <label class="field-label">Message 2 (Salary proof)</label>
+                <input type="text" class="field-input" id="ticker2" value="💼 D365 Consultants earn ₹8–25 LPA">
+              </div>
+              <div class="field-group">
+                <label class="field-label">Message 3 (Key differentiator)</label>
+                <input type="text" class="field-input" id="ticker3" value="⚡ Live Microsoft D365 environment included in price">
+              </div>
+              <div class="field-group">
+                <label class="field-label">Message 4 (Reach)</label>
+                <input type="text" class="field-input" id="ticker4" value="🌍 100% Online — Join from anywhere in the world">
+              </div>
+              <div class="field-group">
+                <label class="field-label">Message 5 (Call to action)</label>
+                <input type="text" class="field-input" id="ticker5" value="📞 Call Now: +91 73372 70448">
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ══ TESTIMONIALS PANEL ══ -->
+      <div class="panel" id="panel-testimonials">
+        <div class="page-header">
+          <div class="ph-left">
+            <h1>⭐ Testimonials</h1>
+            <p>Update student success stories and reviews</p>
+          </div>
+          <div class="ph-actions">
+            <button class="btn-save" onclick="saveAll()">💾 Save Changes</button>
+          </div>
+        </div>
+
+        <div style="padding:28px 36px">
+          <div class="edit-card">
+            <div class="ec-header">
+              <span class="ec-icon">⭐</span>
+              <div class="ec-title">Testimonial 1</div>
+            </div>
+            <div class="ec-body">
+              <div class="testi-edit-card">
+                <div class="tec-num">1</div>
+                <div class="field-group">
+                  <label class="field-label">Quote / Review Text</label>
+                  <textarea class="field-textarea" id="t1_quote">"I was earning ₹25,000/month in a regular accounts job and had never heard of ERP. Six weeks after finishing D365 Finance Functional at AXcelerate Power, I had an offer from EY. The mock interviews were word-for-word what they asked me in the real one. I was ready."</textarea>
+                </div>
+                <div class="field-row">
+                  <div class="field-group">
+                    <label class="field-label">Student Full Name</label>
+                    <input type="text" class="field-input" id="t1_name" value="Suresh Kumar">
+                  </div>
+                  <div class="field-group">
+                    <label class="field-label">Initials (for avatar)</label>
+                    <input type="text" class="field-input" id="t1_initials" value="SK" maxlength="3">
+                  </div>
+                </div>
+                <div class="field-row">
+                  <div class="field-group">
+                    <label class="field-label">Role &amp; Company</label>
+                    <input type="text" class="field-input" id="t1_role" value="D365 Finance Consultant · EY">
+                  </div>
+                  <div class="field-group">
+                    <label class="field-label">Current Salary / Package</label>
+                    <input type="text" class="field-input" id="t1_salary" value="Now Earning ₹9.5 LPA">
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="edit-card">
+            <div class="ec-header">
+              <span class="ec-icon">⭐</span>
+              <div class="ec-title">Testimonial 2</div>
+            </div>
+            <div class="ec-body">
+              <div class="testi-edit-card">
+                <div class="tec-num">2</div>
+                <div class="field-group">
+                  <label class="field-label">Quote / Review Text</label>
+                  <textarea class="field-textarea" id="t2_quote">"The 1-to-1 mentorship is what makes AXcelerate Power genuinely different. My mentor found my weak spots every single week and fixed them before they became interview problems. I received 3 offers and chose Accenture. The live environment was priceless."</textarea>
+                </div>
+                <div class="field-row">
+                  <div class="field-group">
+                    <label class="field-label">Student Full Name</label>
+                    <input type="text" class="field-input" id="t2_name" value="Preethi Ramesh">
+                  </div>
+                  <div class="field-group">
+                    <label class="field-label">Initials (for avatar)</label>
+                    <input type="text" class="field-input" id="t2_initials" value="PR" maxlength="3">
+                  </div>
+                </div>
+                <div class="field-row">
+                  <div class="field-group">
+                    <label class="field-label">Role &amp; Company</label>
+                    <input type="text" class="field-input" id="t2_role" value="D365 SCM Consultant · Accenture">
+                  </div>
+                  <div class="field-group">
+                    <label class="field-label">Current Salary / Package</label>
+                    <input type="text" class="field-input" id="t2_salary" value="Now Earning ₹11 LPA">
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="edit-card">
+            <div class="ec-header">
+              <span class="ec-icon">⭐</span>
+              <div class="ec-title">Testimonial 3</div>
+            </div>
+            <div class="ec-body">
+              <div class="testi-edit-card">
+                <div class="tec-num">3</div>
+                <div class="field-group">
+                  <label class="field-label">Quote / Review Text</label>
+                  <textarea class="field-textarea" id="t3_quote">"Non-IT background. I was honestly scared. But the scenario-based approach made D365 feel real and practical immediately — I was processing actual transactions, not just watching videos. Placed at Infosys in 2 months. AXcelerate Power is the only course you need."</textarea>
+                </div>
+                <div class="field-row">
+                  <div class="field-group">
+                    <label class="field-label">Student Full Name</label>
+                    <input type="text" class="field-input" id="t3_name" value="Arjun Menon">
+                  </div>
+                  <div class="field-group">
+                    <label class="field-label">Initials (for avatar)</label>
+                    <input type="text" class="field-input" id="t3_initials" value="AM" maxlength="3">
+                  </div>
+                </div>
+                <div class="field-row">
+                  <div class="field-group">
+                    <label class="field-label">Role &amp; Company</label>
+                    <input type="text" class="field-input" id="t3_role" value="D365 Functional Analyst · Infosys">
+                  </div>
+                  <div class="field-group">
+                    <label class="field-label">Current Salary / Package</label>
+                    <input type="text" class="field-input" id="t3_salary" value="Now Earning ₹8.8 LPA">
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ══ COURSES PANEL ══ -->
+      <div class="panel" id="panel-courses">
+        <div class="page-header">
+          <div class="ph-left">
+            <h1>📚 Course Details</h1>
+            <p>Update course descriptions and duration</p>
+          </div>
+          <div class="ph-actions">
+            <button class="btn-save" onclick="saveAll()">💾 Save Changes</button>
+          </div>
+        </div>
+
+        <div style="padding:28px 36px">
+          <div class="edit-card">
+            <div class="ec-header">
+              <span class="ec-icon">💰</span>
+              <div class="ec-title">Finance Functional Track</div>
+            </div>
+            <div class="ec-body">
+              <div class="field-group">
+                <label class="field-label">Course Name</label>
+                <input type="text" class="field-input" id="fin_name" value="D365 F&amp;O — Finance Functional">
+              </div>
+              <div class="field-group">
+                <label class="field-label">Course Description</label>
+                <textarea class="field-textarea" id="fin_desc">Learn how global enterprises manage their complete financial operations in Microsoft D365 — accounts, invoices, tax, budgets, reports and period-close — just like a real consultant on a live project.</textarea>
+              </div>
+              <div class="field-row">
+                <div class="field-group">
+                  <label class="field-label">Duration</label>
+                  <input type="text" class="field-input" id="fin_duration" value="3–4 Months">
+                </div>
+                <div class="field-group">
+                  <label class="field-label">Ideal For (short)</label>
+                  <input type="text" class="field-input" id="fin_ideal" value="Finance, Accounts, CA/CMA, MBA Finance">
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="edit-card">
+            <div class="ec-header">
+              <span class="ec-icon">📦</span>
+              <div class="ec-title">SCM Functional Track</div>
+            </div>
+            <div class="ec-body">
+              <div class="field-group">
+                <label class="field-label">Course Name</label>
+                <input type="text" class="field-input" id="scm_name" value="D365 F&amp;O — SCM Functional">
+              </div>
+              <div class="field-group">
+                <label class="field-label">Course Description</label>
+                <textarea class="field-textarea" id="scm_desc">Master how global companies manage their supply chain end-to-end in Microsoft D365 — procurement, inventory, warehouse, production and delivery — exactly as in a real client implementation.</textarea>
+              </div>
+              <div class="field-row">
+                <div class="field-group">
+                  <label class="field-label">Duration</label>
+                  <input type="text" class="field-input" id="scm_duration" value="3–4 Months">
+                </div>
+                <div class="field-group">
+                  <label class="field-label">Ideal For (short)</label>
+                  <input type="text" class="field-input" id="scm_ideal" value="Supply Chain, Logistics, Procurement, Operations">
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ══ FAQ PANEL ══ -->
+      <div class="panel" id="panel-faq">
+        <div class="page-header">
+          <div class="ph-left">
+            <h1>❓ FAQ Section</h1>
+            <p>Update frequently asked questions and answers</p>
+          </div>
+          <div class="ph-actions">
+            <button class="btn-save" onclick="saveAll()">💾 Save Changes</button>
+          </div>
+        </div>
+
+        <div style="padding:28px 36px">
+          <div id="faq-editor"></div>
+        </div>
+      </div>
+
+      <!-- ══ PUBLISH PANEL ══ -->
+      <div class="panel" id="panel-publish">
+        <div class="page-header">
+          <div class="ph-left">
+            <h1>🚀 Generate & Publish</h1>
+            <p>Download your updated website file and deploy to Netlify</p>
+          </div>
+        </div>
+
+        <div style="padding:28px 36px">
+          <div class="download-box">
+            <div class="db-left">
+              <h3>📥 Generate Updated Website File</h3>
+              <p>Saves all your current admin settings and generates a new index.html file with all your changes applied. Just drop it on Netlify to go live.</p>
+            </div>
+            <button class="btn-dl-main" onclick="generateAndDownload()">
+              ⬇️ Download Updated index.html
+            </button>
+          </div>
+
+          <div class="steps-guide">
+            <div class="sg-title">🗺️ How to publish your changes — 3 steps</div>
+            <div class="sg-step">
+              <div class="sg-num">1</div>
+              <div class="sg-text">
+                <h4>Make your changes in this admin panel</h4>
+                <p>Edit contact info, pricing, testimonials — everything you need. Click "Save Changes" to store them.</p>
+              </div>
+            </div>
+            <div class="sg-step">
+              <div class="sg-num">2</div>
+              <div class="sg-text">
+                <h4>Click "Download Updated index.html" above</h4>
+                <p>Your updated website file will download with all your changes baked in.</p>
+              </div>
+            </div>
+            <div class="sg-step">
+              <div class="sg-num">3</div>
+              <div class="sg-text">
+                <h4>Deploy to Netlify</h4>
+                <p>Go to <a href="https://app.netlify.com" target="_blank">app.netlify.com</a> → your site → "Deploys" tab → drag and drop the new index.html file. Live in 30 seconds. ✅</p>
+              </div>
+            </div>
+          </div>
+
+          <div class="edit-card">
+            <div class="ec-header">
+              <span class="ec-icon">📋</span>
+              <div class="ec-title">Paste Your Current Website HTML Here</div>
+              <span class="ec-subtitle">Required for generating the updated file</span>
+            </div>
+            <div class="ec-body">
+              <div class="field-group">
+                <label class="field-label">Website HTML Source Code</label>
+                <span class="field-hint">Open your current index.html in a text editor (Notepad / VS Code), select all (Ctrl+A), copy (Ctrl+C), then paste here (Ctrl+V).</span>
+                <textarea class="field-textarea" id="source_html" style="min-height:200px;font-family:monospace;font-size:.78rem" placeholder="Paste your full index.html source code here..."></textarea>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ══ SETTINGS PANEL ══ -->
+      <div class="panel" id="panel-settings">
+        <div class="page-header">
+          <div class="ph-left">
+            <h1>⚙️ Settings & Password</h1>
+            <p>Change your admin password and panel preferences</p>
+          </div>
+        </div>
+
+        <div style="padding:28px 36px">
+          <div class="edit-card">
+            <div class="ec-header">
+              <span class="ec-icon">🔐</span>
+              <div class="ec-title">Change Admin Password</div>
+            </div>
+            <div class="ec-body">
+              <div class="pwd-status">🔒 Password protection is active</div>
+              <div class="field-group">
+                <label class="field-label">Current Password</label>
+                <input type="password" class="field-input" id="pwd_current" placeholder="Enter current password">
+              </div>
+              <div class="field-row">
+                <div class="field-group">
+                  <label class="field-label">New Password</label>
+                  <input type="password" class="field-input" id="pwd_new" placeholder="Enter new password">
+                </div>
+                <div class="field-group">
+                  <label class="field-label">Confirm New Password</label>
+                  <input type="password" class="field-input" id="pwd_confirm" placeholder="Repeat new password">
+                </div>
+              </div>
+              <button class="btn-save" onclick="changePassword()" style="margin-top:4px">🔐 Update Password</button>
+            </div>
+          </div>
+
+          <div class="edit-card">
+            <div class="ec-header">
+              <span class="ec-icon">ℹ️</span>
+              <div class="ec-title">Admin Panel Info</div>
+            </div>
+            <div class="ec-body">
+              <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
+                <div style="padding:14px;background:var(--surface);border-radius:10px;border:1px solid var(--border)">
+                  <div style="font-size:.68rem;font-weight:800;letter-spacing:2px;text-transform:uppercase;color:var(--muted);margin-bottom:4px">Admin URL</div>
+                  <div style="font-size:.85rem;font-weight:600;color:var(--ink)">yoursite.netlify.app/admin.html</div>
+                </div>
+                <div style="padding:14px;background:var(--surface);border-radius:10px;border:1px solid var(--border)">
+                  <div style="font-size:.68rem;font-weight:800;letter-spacing:2px;text-transform:uppercase;color:var(--muted);margin-bottom:4px">Website</div>
+                  <div style="font-size:.85rem;font-weight:600;color:var(--ink)">yoursite.netlify.app/index.html</div>
+                </div>
+                <div style="padding:14px;background:var(--surface);border-radius:10px;border:1px solid var(--border)">
+                  <div style="font-size:.68rem;font-weight:800;letter-spacing:2px;text-transform:uppercase;color:var(--muted);margin-bottom:4px">Panel Version</div>
+                  <div style="font-size:.85rem;font-weight:600;color:var(--ink)">v1.0 — AXcelerate Power</div>
+                </div>
+                <div style="padding:14px;background:var(--surface);border-radius:10px;border:1px solid var(--border)">
+                  <div style="font-size:.68rem;font-weight:800;letter-spacing:2px;text-transform:uppercase;color:var(--muted);margin-bottom:4px">Storage</div>
+                  <div style="font-size:.85rem;font-weight:600;color:var(--ink)">Browser localStorage</div>
+                </div>
+              </div>
+              <div style="margin-top:16px;padding:14px;background:#fef3c7;border:1px solid #fcd34d;border-radius:10px;font-size:.82rem;color:#92400e;line-height:1.6">
+                ⚠️ <strong>Important:</strong> This admin panel stores your settings in your browser's local storage. Always use the "Generate & Download" option to apply changes to your live website. Clearing browser data will reset admin settings (but your live site stays unchanged).
+              </div>
+            </div>
+          </div>
+
+          <div class="edit-card">
+            <div class="ec-header">
+              <span class="ec-icon">🗑️</span>
+              <div class="ec-title">Reset Admin Data</div>
+            </div>
+            <div class="ec-body">
+              <p style="font-size:.85rem;color:var(--muted);margin-bottom:14px">This will reset all admin settings back to defaults. Your live website will NOT be affected — only this admin panel's stored data.</p>
+              <button onclick="resetData()" style="padding:10px 20px;border-radius:9px;border:1.5px solid var(--red);background:white;color:var(--red);font-size:.85rem;font-weight:700;cursor:pointer">🗑️ Reset All Admin Data</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </div><!-- end main-content -->
+  </div><!-- end app-body -->
+</div><!-- end app -->
+
+<!-- Toast notification -->
+<div class="toast" id="toast">
+  <span class="toast-icon" id="toast-icon">✅</span>
+  <span id="toast-msg">Changes saved</span>
+</div>
+
+<script>
+/* ═══════════════════════════════════
+   AUTH
+═══════════════════════════════════ */
+const DEFAULT_PWD = 'axcelerate2025';
+
+function getPassword() {
+  return localStorage.getItem('ax_admin_pwd') || DEFAULT_PWD;
+}
+
+function doLogin() {
+  const input = document.getElementById('login-input').value;
+  if (input === getPassword()) {
+    document.getElementById('login-screen').style.display = 'none';
+    document.getElementById('app').style.display = 'flex';
+    loadAll();
+    initFaqEditor();
+    updateSeatBar();
+  } else {
+    document.getElementById('login-err').style.display = 'block';
+    document.getElementById('login-input').value = '';
+    document.getElementById('login-input').focus();
+  }
+}
+
+document.getElementById('login-input').addEventListener('keydown', e => {
+  if (e.key === 'Enter') doLogin();
+});
+
+function doLogout() {
+  document.getElementById('login-screen').style.display = 'flex';
+  document.getElementById('app').style.display = 'none';
+  document.getElementById('login-input').value = '';
+  document.getElementById('login-err').style.display = 'none';
+}
+
+function changePassword() {
+  const cur = document.getElementById('pwd_current').value;
+  const nw = document.getElementById('pwd_new').value;
+  const cf = document.getElementById('pwd_confirm').value;
+  if (cur !== getPassword()) { showToast('❌ Current password is incorrect','error'); return; }
+  if (nw.length < 6) { showToast('❌ New password must be at least 6 characters','error'); return; }
+  if (nw !== cf) { showToast('❌ Passwords do not match','error'); return; }
+  localStorage.setItem('ax_admin_pwd', nw);
+  document.getElementById('pwd_current').value = '';
+  document.getElementById('pwd_new').value = '';
+  document.getElementById('pwd_confirm').value = '';
+  showToast('🔐 Password updated successfully!','success');
+}
+
+/* ═══════════════════════════════════
+   PANEL NAVIGATION
+═══════════════════════════════════ */
+function showPanel(el, id) {
+  document.querySelectorAll('.sb-item').forEach(i => i.classList.remove('active'));
+  document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+  el.classList.add('active');
+  document.getElementById('panel-' + id).classList.add('active');
+}
+
+/* ═══════════════════════════════════
+   SAVE / LOAD — localStorage
+═══════════════════════════════════ */
+const FIELDS = [
+  'phone','phone_display','email','hours','training_mode','batch_timings','formspree_id',
+  'price_early','price_standard','price_save','salary_range',
+  'seats_total','seats_filled','stat_placement','stat_jobs','stat_time',
+  'hero_line1','hero_line2','hero_line3','hero_desc','hero_eyebrow','companies',
+  'ticker1','ticker2','ticker3','ticker4','ticker5',
+  'fin_name','fin_desc','fin_duration','fin_ideal',
+  'scm_name','scm_desc','scm_duration','scm_ideal',
+  't1_quote','t1_name','t1_initials','t1_role','t1_salary',
+  't2_quote','t2_name','t2_initials','t2_role','t2_salary',
+  't3_quote','t3_name','t3_initials','t3_role','t3_salary',
+];
+
+function saveAll() {
+  FIELDS.forEach(id => {
+    const el = document.getElementById(id);
+    if (el) localStorage.setItem('ax_' + id, el.value);
+  });
+  // Save FAQs
+  const faqs = [];
+  document.querySelectorAll('.faq-q-input').forEach((q,i) => {
+    faqs.push({ q: q.value, a: document.querySelectorAll('.faq-a-input')[i]?.value || '' });
+  });
+  localStorage.setItem('ax_faqs', JSON.stringify(faqs));
+  showToast('✅ All changes saved! Go to "Generate & Publish" to update your live site.','success');
+}
+
+function loadAll() {
+  FIELDS.forEach(id => {
+    const saved = localStorage.getItem('ax_' + id);
+    const el = document.getElementById(id);
+    if (saved !== null && el) el.value = saved;
+  });
+}
+
+/* ═══════════════════════════════════
+   SEAT BAR PREVIEW
+═══════════════════════════════════ */
+function updateSeatBar() {
+  const total = parseInt(document.getElementById('seats_total')?.value) || 5;
+  const filled = parseInt(document.getElementById('seats_filled')?.value) || 3;
+  const left = total - filled;
+  const preview = document.getElementById('seat-preview');
+  const caption = document.getElementById('seat-caption');
+  if (!preview) return;
+  preview.innerHTML = '';
+  for (let i = 0; i < total; i++) {
+    const seg = document.createElement('div');
+    seg.className = 'sbp' + (i < filled ? ' on' : '');
+    preview.appendChild(seg);
+  }
+  if (caption) caption.textContent = `${filled} of ${total} seats filled · ${left} remaining`;
+}
+
+/* ═══════════════════════════════════
+   FAQ EDITOR
+═══════════════════════════════════ */
+const DEFAULT_FAQS = [
+  { q: "What's included in the ₹20,000 Early Access price?", a: "Everything: Live Microsoft D365 environment access, full course (Finance or SCM Functional), scenario-based live training, recorded sessions for revision, multiple mock interview rounds, complete interview prep kit (resume + LinkedIn + Q&A bank), weekly 1-to-1 mentorship, and 100% placement guidance until your offer letter arrives. No hidden costs. No upsells." },
+  { q: "What is the difference between ₹20,000 and ₹22,000?", a: "The course content and everything included is identical. ₹20,000 is the Early Access price exclusively for the first 5 students per batch — a reward for enrolling early. Once those 5 seats are filled, the price becomes ₹22,000 for all subsequent enrollments." },
+  { q: "Do I need IT or ERP experience to join?", a: "No. Our best-placed students have come from pure finance, accounts, logistics, banking, and even completely unrelated fields. We start from your foundation and build from there. No coding. No programming." },
+  { q: "How is the live D365 environment different from other courses?", a: "Other D365 courses show you screenshots, PDFs, or pre-recorded videos. We give you your own login to a real, live Microsoft Dynamics 365 F&O environment where you process actual invoices, run actual reports, and configure actual modules — exactly as a consultant does." },
+  { q: "Can I join from outside India?", a: "Yes. The training is 100% online with no physical location. Students join from UAE, UK, USA, Canada, Australia and across India. Live sessions are online with full recordings provided for any timezone." },
+  { q: "What does 100% Placement Support mean?", a: "It means we work alongside you until you receive your offer letter — not just until the course ends. We build your D365-specific resume, optimise your LinkedIn, share live job openings from our recruiter network the moment they appear, and debrief you after every interview." },
+];
+
+function initFaqEditor() {
+  const saved = localStorage.getItem('ax_faqs');
+  const faqs = saved ? JSON.parse(saved) : DEFAULT_FAQS;
+  renderFaqEditor(faqs);
+}
+
+function renderFaqEditor(faqs) {
+  const container = document.getElementById('faq-editor');
+  container.innerHTML = '';
+  faqs.forEach((faq, i) => {
+    const card = document.createElement('div');
+    card.className = 'edit-card';
+    card.innerHTML = `
+      <div class="ec-header">
+        <span class="ec-icon">❓</span>
+        <div class="ec-title">FAQ ${i+1}</div>
+        <button onclick="removeFaq(${i})" style="margin-left:auto;padding:5px 12px;border-radius:7px;border:1px solid var(--border);background:white;color:var(--red);font-size:.78rem;font-weight:600;cursor:pointer">Remove</button>
+      </div>
+      <div class="ec-body">
+        <div class="field-group">
+          <label class="field-label">Question</label>
+          <input type="text" class="field-input faq-q-input" value="${escHtml(faq.q)}">
+        </div>
+        <div class="field-group">
+          <label class="field-label">Answer</label>
+          <textarea class="field-textarea faq-a-input">${escHtml(faq.a)}</textarea>
+        </div>
+      </div>
+    `;
+    container.appendChild(card);
+  });
+  // Add button
+  const addBtn = document.createElement('button');
+  addBtn.style.cssText = 'display:flex;align-items:center;gap:8px;padding:12px 24px;border-radius:10px;border:1.5px dashed var(--border);background:white;color:var(--blue);font-size:.88rem;font-weight:700;cursor:pointer;width:100%;justify-content:center;transition:all .2s';
+  addBtn.innerHTML = '+ Add New FAQ';
+  addBtn.onclick = addFaq;
+  container.appendChild(addBtn);
+}
+
+function getFaqs() {
+  const qs = document.querySelectorAll('.faq-q-input');
+  const as = document.querySelectorAll('.faq-a-input');
+  const faqs = [];
+  qs.forEach((q, i) => faqs.push({ q: q.value, a: as[i]?.value || '' }));
+  return faqs;
+}
+
+function removeFaq(i) {
+  const faqs = getFaqs();
+  faqs.splice(i, 1);
+  renderFaqEditor(faqs);
+}
+
+function addFaq() {
+  const faqs = getFaqs();
+  faqs.push({ q: 'New Question', a: 'Answer goes here...' });
+  renderFaqEditor(faqs);
+  document.getElementById('faq-editor').lastElementChild.previousElementSibling
+    ?.querySelector('.faq-q-input')?.focus();
+}
+
+function escHtml(str) {
+  return str.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+/* ═══════════════════════════════════
+   GENERATE & DOWNLOAD
+═══════════════════════════════════ */
+function generateAndDownload() {
+  let html = document.getElementById('source_html').value.trim();
+  if (!html) {
+    showToast('⚠️ Please paste your website HTML in the text area below first','error');
+    return;
+  }
+
+  // Collect all values
+  const v = {};
+  FIELDS.forEach(id => {
+    const el = document.getElementById(id);
+    v[id] = el ? el.value : (localStorage.getItem('ax_' + id) || '');
+  });
+
+  const filled = parseInt(v.seats_filled) || 3;
+  const total = parseInt(v.seats_total) || 5;
+  const left = total - filled;
+  const earlyFmt = '₹' + parseInt(v.price_early).toLocaleString('en-IN');
+  const stdFmt = '₹' + parseInt(v.price_standard).toLocaleString('en-IN');
+  const saveFmt = '₹' + parseInt(v.price_save).toLocaleString('en-IN');
+
+  // Phone links
+  html = html.replace(/917337270448/g, v.phone);
+  html = html.replace(/\+91 73372 70448/g, v.phone_display);
+  html = html.replace(/73372 70448/g, v.phone_display.replace('+91 ',''));
+
+  // Email
+  html = html.replace(/chaitanyaram34@gmail\.com/g, v.email);
+
+  // Early access pricing
+  html = html.replace(/₹20,000/g, earlyFmt);
+  html = html.replace(/20,000/g, v.price_early);
+  html = html.replace(/₹22,000/g, stdFmt);
+  html = html.replace(/22,000/g, v.price_standard);
+  html = html.replace(/₹2,000/g, saveFmt);
+  html = html.replace(/Save ₹\d[\d,]*/g, 'Save ' + saveFmt);
+
+  // Salary range
+  html = html.replace(/₹8L – ₹25L/g, v.salary_range);
+  html = html.replace(/₹8–25 LPA/g, v.salary_range.replace('L','LPA').replace(' – ',' to '));
+
+  // Seats in JS
+  html = html.replace(/let filled\s*=\s*\d+/, 'let filled = ' + filled);
+  html = html.replace(/const total\s*=\s*\d+/, 'const total = ' + total);
+
+  // Hours
+  html = html.replace(/Mon–Sat, 9 AM – 8 PM IST/g, v.hours);
+
+  // Testimonials
+  const tFields = [
+    {q:'t1_quote',n:'t1_name',i:'t1_initials',r:'t1_role',s:'t1_salary'},
+    {q:'t2_quote',n:'t2_name',i:'t2_initials',r:'t2_role',s:'t2_salary'},
+    {q:'t3_quote',n:'t3_name',i:'t3_initials',r:'t3_role',s:'t3_salary'},
+  ];
+  const origNames = ['Suresh Kumar','Preethi Ramesh','Arjun Menon'];
+  const origRoles = ['D365 Finance Consultant · EY','D365 SCM Consultant · Accenture','D365 Functional Analyst · Infosys'];
+  const origSals = ['Now Earning ₹9.5 LPA','Now Earning ₹11 LPA','Now Earning ₹8.8 LPA'];
+  const origInits = ['SK','PR','AM'];
+
+  tFields.forEach((t, idx) => {
+    html = html.replace(new RegExp(origNames[idx],'g'), v[t.n] || origNames[idx]);
+    html = html.replace(new RegExp(escRegex(origRoles[idx]),'g'), v[t.r] || origRoles[idx]);
+    html = html.replace(new RegExp(escRegex(origSals[idx]),'g'), v[t.s] || origSals[idx]);
+    html = html.replace(new RegExp(origInits[idx],'g'), v[t.i] || origInits[idx]);
+  });
+
+  // Formspree
+  if (v.formspree_id) {
+    html = html.replace(/YOUR_FORMSPREE_ID/g, v.formspree_id);
+  }
+
+  // FAQs — rebuild FAQ section
+  const faqs = getFaqs();
+  if (faqs.length > 0) {
+    const faqHtml = faqs.map(f => `
+      <div class="fq">
+        <div class="fq-q">
+          <span class="fq-q-text">${f.q}</span>
+          <div class="fq-icon">+</div>
+        </div>
+        <div class="fq-a"><p class="fq-a-text">${f.a}</p></div>
+      </div>`).join('\n');
+    html = html.replace(/<div class="faq-list">[\s\S]*?<\/div>\s*(?=<\/div>)/m,
+      '<div class="faq-list">\n' + faqHtml + '\n</div>');
+  }
+
+  // Download
+  const blob = new Blob([html], {type:'text/html;charset=utf-8'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = 'index.html';
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+  showToast('✅ index.html downloaded! Now drag it to Netlify to go live.','success');
+}
+
+function escRegex(str) {
+  return str.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
+/* ═══════════════════════════════════
+   RESET
+═══════════════════════════════════ */
+function resetData() {
+  if (!confirm('Reset all admin data to defaults? Your live website will NOT be affected.')) return;
+  const pwd = localStorage.getItem('ax_admin_pwd');
+  localStorage.clear();
+  if (pwd) localStorage.setItem('ax_admin_pwd', pwd);
+  loadAll();
+  initFaqEditor();
+  updateSeatBar();
+  showToast('🔄 Admin data reset to defaults','success');
+}
+
+/* ═══════════════════════════════════
+   TOAST
+═══════════════════════════════════ */
+function showToast(msg, type='success') {
+  const toast = document.getElementById('toast');
+  const toastMsg = document.getElementById('toast-msg');
+  const toastIcon = document.getElementById('toast-icon');
+  toastMsg.textContent = msg;
+  toast.style.background = type === 'error' ? '#dc2626' : 'var(--navy)';
+  toast.classList.add('show');
+  setTimeout(() => toast.classList.remove('show'), 3500);
+}
+</script>
+</body>
+</html>
